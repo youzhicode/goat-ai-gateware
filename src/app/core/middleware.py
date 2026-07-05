@@ -71,6 +71,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 await self.admin_dispatch(token, request)
             elif path.startswith("/api/app/"):
                 await self.app_dispatch(token, request)
+            elif path in ["/v1/models", "/v1/chat/completions"]:
+                await self.chat_dispatch(token, request)
             else:
                 raise HTTPException(status_code=403, detail="请确认请求地址是否合法")
         except JWTError:
@@ -95,3 +97,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if not user_id:
             raise ValueError("token载荷sub为空")
         request.state.user_id = user_id
+
+    async def chat_dispatch(self, token: str, request: Request):
+        # todo
+        request.state.user_id = 1

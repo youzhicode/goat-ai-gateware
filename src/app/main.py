@@ -4,7 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from app.core.exceptions import GlobalExceptionMiddleware,validation_exception_handler
 from app.core.middleware import RequestLogMiddleware, AuthMiddleware
 from app.core.config import settings
-from app.api import admin_v1,api_v1
+from app.api import admin_v1,api_v1,models_v1, chat_v1
 
 
 def create_app() -> FastAPI:
@@ -32,6 +32,8 @@ def create_app() -> FastAPI:
     app.add_middleware(GlobalExceptionMiddleware)
     app.include_router(admin_v1, prefix="/api/admin/v1")
     app.include_router(api_v1, prefix="/api/app/v1")
+    app.include_router(models_v1, prefix="/v1")
+    app.include_router(chat_v1, prefix="/v1")
 
         # 根路径健康检查
     @app.get("/")
