@@ -9,7 +9,8 @@ class Setting(BaseSettings):
     APP_PORT: int = 8000
     APP_VERSION: str = "0.1.0"
 
-    SECRET_KEY: str = "aB3dEf9GHiJkLmNoPqRsTuVwXyZ1234"
+    ADMIN_SECRET_KEY: str = "aB3dEf9GHiJkLmNoPqRsTuVwXyZ1234"
+    APP_SECRET_KEY: str = "aB3dEf9GHiJkLmNoPqRsTuVwXyZ1234"
 
     DB_HOST: str = ""
     DB_PORT: str = ""

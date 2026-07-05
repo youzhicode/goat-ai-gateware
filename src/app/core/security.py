@@ -5,7 +5,7 @@ import bcrypt
 from app.core.config import settings
 
 
-def create_access_token(subject: Any, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(subject: Any,is_admin: bool = False,  expires_delta: Optional[timedelta] = None) -> str:
     """生成JWT访问令牌"""
     to_encode = {"sub": str(subject)}
     if expires_delta:
@@ -13,7 +13,8 @@ def create_access_token(subject: Any, expires_delta: Optional[timedelta] = None)
     else:
         expire = datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm="HS256")
+    secret_key = settings.ADMIN_SECRET_KEY if is_admin else settings.SECRET_KEY
+    encoded_jwt = jwt.encode(to_encode, secret_key, algorithm="HS256")
     return encoded_jwt
 
 

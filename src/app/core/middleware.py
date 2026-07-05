@@ -1,12 +1,12 @@
 import time
 from typing import Callable
-from fastapi import Request
 from fastapi import Request, HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 from jose import jwt, JWTError
 from app.utils.logger import log,trace_id_ctx
 from app.core.config import settings
 import uuid
+from app.utils.logger import log
 
 
 class RequestLogMiddleware(BaseHTTPMiddleware):
@@ -38,7 +38,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
     # 无需Token校验的白名单路径
     AUTH_WHITE_LIST = [
         "/",
-        "/api/v1/auth/login",
+        "/api/admin/v1/auth/login",
+        "/api/app/v1/auth/login",
         "/docs",
         "/redoc",
         "/openapi.json",
@@ -46,7 +47,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: Callable):
         path = request.url.path
-
+        log.info(path)
         # 白名单直接放行，跳过token校验
         if path in self.AUTH_WHITE_LIST:
             return await call_next(request)
@@ -65,12 +66,13 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
         token = header_arr[1]
         try:
-            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
-            user_id = payload.get("sub")
-            if not user_id:
-                raise ValueError("token载荷sub为空")
-            # 将登录用户id挂载到request，所有接口可直接取
-            request.state.user_id = user_id
+            # 后台验证跟应用验证，分两种类型
+            if path.startswith("/api/admin/"):
+                await self.admin_dispatch(token, request)
+            elif path.startswith("/api/app/"):
+                await self.app_dispatch(token, request)
+            else:
+                raise HTTPException(status_code=403, detail="请确认请求地址是否合法")
         except JWTError:
             log.warning(f"{path} token失效或非法")
             raise HTTPException(status_code=401, detail="登录凭证已过期或无效，请重新登录")
@@ -79,3 +81,17 @@ class AuthMiddleware(BaseHTTPMiddleware):
             raise HTTPException(status_code=401, detail="身份校验失败")
 
         return await call_next(request)
+
+    async def admin_dispatch(self, token: str, request: Request):
+        payload = jwt.decode(token, settings.ADMIN_SECRET_KEY, algorithms=["HS256"])
+        user_id = payload.get("sub")
+        if not user_id:
+            raise ValueError("token载荷sub为空")
+        request.state.user_id = user_id
+
+    async def app_dispatch(self, token: str, request: Request):
+        payload = jwt.decode(token, settings.APP_SECRET_KEY, algorithms=["HS256"])
+        user_id = payload.get("sub")
+        if not user_id:
+            raise ValueError("token载荷sub为空")
+        request.state.user_id = user_id
